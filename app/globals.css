@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+@theme {
+  --color-paper: #eef1ef;
+  --color-sheet: #ffffff;
+  --color-ink: #12211d;
+  --color-pencil: #52615c;
+  --color-rule: #cfd8d3;
+  --color-marker: #0d6b52;
+  --color-alarm: #a8321f;
+}
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+}
