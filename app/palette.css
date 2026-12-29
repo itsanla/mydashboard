@@ -1,0 +1,34 @@
+/*
+ * Palet warna MyDashboard, diambil dari mock dashboard.
+ * Dipakai sebagai kelas Tailwind: bg-plum, text-mint-ink, border-line, dan seterusnya.
+ */
+@theme {
+  /* warna utama */
+  --color-plum: #54485e; /* sidebar, tombol utama */
+  --color-coral: #f87c7e; /* kartu sapaan, titik notifikasi */
+  --color-sun: #f8cc5f; /* panel performa, menu aktif */
+  --color-dress: #ddacaf; /* kartu proyek kedua */
+
+  /* permukaan dan teks */
+  --color-sheet: #ffffff; /* kertas putih */
+  --color-tile: #f3f2f8; /* kartu netral */
+  --color-line: #f1f1f1; /* garis kartu */
+  --color-ink: #12211d; /* teks utama */
+  --color-pencil: #52615c; /* teks pendukung */
+
+  /* progres */
+  --color-bar: #eecc6b;
+  --color-track: #f9f0d8;
+
+  /* status: baik dan perlu perhatian */
+  --color-mint: #ceece4;
+  --color-mint-ink: #23775e;
+  --color-blush: #f8dbdf;
+  --color-blush-ink: #b83850;
+
+  /* halaman masuk */
+  --color-paper: #eef1ef;
+  --color-rule: #cfd8d3;
+  --color-marker: #0d6b52;
+  --color-alarm: #a8321f;
+}

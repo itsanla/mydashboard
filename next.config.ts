@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   // dev server diakses lewat domain; endpoint MCP dimatikan karena domainnya publik
   allowedDevOrigins: ["dash.harpanda.com"],
   experimental: { mcpServer: false },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // lencana dev Next.js menutupi pojok dashboard
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

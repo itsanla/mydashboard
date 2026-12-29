@@ -1,20 +1,30 @@
 @import "tailwindcss";
+@import "./palette.css";
 
 :root {
   color-scheme: light;
 }
 
-@theme {
-  --color-paper: #eef1ef;
-  --color-sheet: #ffffff;
-  --color-ink: #12211d;
-  --color-pencil: #52615c;
-  --color-rule: #cfd8d3;
-  --color-marker: #0d6b52;
-  --color-alarm: #a8321f;
-}
-
 @theme inline {
   --font-sans: var(--font-body);
   --font-display: var(--font-heading);
+  --font-dash: var(--font-inter);
+}
+
+@layer base {
+  .dashboard :focus-visible {
+    outline: 2px solid var(--color-plum);
+    outline-offset: 2px;
+  }
+
+  .dashboard > aside :focus-visible {
+    outline-color: var(--color-sun);
+  }
+}
+
+/* Semua ukuran dashboard memakai rem, jadi tata letaknya ikut mengecil atau membesar mengisi layar. */
+@media (min-width: 64rem) {
+  html:has(.dashboard) {
+    font-size: clamp(12px, min(1.75vh, 1.25vw), 20px);
+  }
 }
