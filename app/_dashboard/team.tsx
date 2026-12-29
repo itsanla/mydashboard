@@ -49,16 +49,13 @@ export function MemberProgress({ member }: { member: MemberWork }) {
   );
 }
 
-function DueChip({ task }: { task: CollabTask }) {
+function TimeChip({ task }: { task: CollabTask }) {
   if (task.completedOn) {
     return <Chip tone="bg-mint text-mint-ink">Selesai {shortDate(task.completedOn)}</Chip>;
   }
-  if (!task.due || task.daysLeft === null) return <Chip tone="bg-tile">Tanpa tenggat</Chip>;
-  if (isLate(task)) return <Chip tone="bg-blush text-blush-ink">Lewat {-task.daysLeft} hari</Chip>;
-  if (isSoon(task)) {
-    return <Chip tone="bg-sun">{task.daysLeft === 0 ? "Hari ini" : `${task.daysLeft} hari lagi`}</Chip>;
-  }
-  return <Chip tone="bg-tile">{shortDate(task.due)}</Chip>;
+  if (!task.due) return <Chip tone="bg-tile">Tanpa tenggat</Chip>;
+  const tone = isLate(task) ? "bg-blush text-blush-ink" : isSoon(task) ? "bg-sun" : "bg-tile";
+  return <Chip tone={tone}>{timeLeft(task.due)}</Chip>;
 }
 
 function Chip({ tone, children }: { tone: string; children: React.ReactNode }) {
@@ -78,38 +75,18 @@ function Labels({ task }: { task: CollabTask }) {
   );
 }
 
-export function TaskList({ tasks }: { tasks: CollabTask[] }) {
-  return (
-    <ul className="mt-3 flex flex-col gap-3">
-      {tasks.map((task) => (
-        <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-3xl border-2 border-line px-5 py-3">
-          <div className="min-w-48 flex-1">
-            <a href={task.url} target="_blank" rel="noopener noreferrer" className="font-semibold break-words hover:underline">
-              {task.name}
-              <ExternalLink aria-hidden className="ml-1.5 inline size-3.5" />
-            </a>
-            <p className="text-sm text-pencil">
-              {[task.project.trim(), task.list, task.subtasks.total ? `subtask ${task.subtasks.done}/${task.subtasks.total}` : null]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </div>
-          <Labels task={task} />
-          <DueChip task={task} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Daftar mendesak berkolom: task dan project, orang, tanggal, status, sisa waktu. Judul satu baris saja. */
-export function UrgentList({ tasks }: { tasks: (CollabTask & { owner: string })[] }) {
+/** Tabel task: task dan project, orang (bila ada), tanggal, status, sisa waktu. Judul satu baris saja. */
+export function TaskTable({ tasks }: { tasks: (CollabTask & { owner?: string })[] }) {
   return (
     <ul className="@container mt-3 flex flex-col gap-3">
       {tasks.map((task) => (
         <li
           key={task.id}
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-3xl border-2 border-line px-5 py-3 @[50rem]:grid @[50rem]:grid-cols-[minmax(0,1fr)_9rem_3.75rem_9.5rem_9.5rem]"
+          className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-3xl border-2 border-line px-5 py-3 @[50rem]:grid ${
+            task.owner
+              ? "@[50rem]:grid-cols-[minmax(0,1fr)_9rem_3.75rem_9.5rem_9.5rem]"
+              : "@[50rem]:grid-cols-[minmax(0,1fr)_3.75rem_9.5rem_9.5rem]"
+          }`}
         >
           <div className="min-w-0 basis-full">
             <a
@@ -122,15 +99,17 @@ export function UrgentList({ tasks }: { tasks: (CollabTask & { owner: string })[
               <span className="truncate">{task.name}</span>
               <ExternalLink aria-hidden className="size-3.5 shrink-0" />
             </a>
-            <p className="text-sm text-pencil">{task.project.trim()}</p>
+            <p title={task.project.trim()} className="truncate text-sm text-pencil">
+              {task.project.trim()}
+            </p>
           </div>
-          <p className="text-sm font-semibold">{task.owner}</p>
-          <p className="text-sm">{shortDate(task.due!)}</p>
+          {task.owner && <p className="text-sm font-semibold">{task.owner}</p>}
+          <p className="text-sm">{task.due ? shortDate(task.due) : "-"}</p>
           <div className="flex flex-wrap gap-1.5">
             <Labels task={task} />
           </div>
           <div className="ml-auto @[50rem]:justify-self-end">
-            <Chip tone={isLate(task) ? "bg-blush text-blush-ink" : "bg-sun"}>{timeLeft(task.due!)}</Chip>
+            <TimeChip task={task} />
           </div>
         </li>
       ))}

@@ -28,7 +28,8 @@ export type MemberWork = {
   name: string;
   open: CollabTask[];
   done: CollabTask[];
-  subtasks: { id: number; name: string; url: string; parent: string; due: string | null }[];
+  /** `project` berisi nama task induknya. */
+  subtasks: CollabTask[];
 };
 
 type RawTask = {
@@ -96,6 +97,8 @@ export async function whoAmI(token: string) {
 // due_on berupa tengah malam UTC dari tanggalnya; completed_on waktu sebenarnya
 const dueDate = (seconds: number | null) =>
   seconds ? new Date(seconds * 1000).toISOString().slice(0, 10) : null;
+const daysUntil = (due: string | null) =>
+  due ? Math.round((Date.parse(due) - Date.parse(dateKey())) / 86_400_000) : null;
 const localDate = (seconds: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(seconds * 1000));
 
@@ -109,7 +112,7 @@ function toTask(raw: RawTask, projects: Map<number, string>, lists: Map<number, 
     list: lists.get(raw.task_list_id) ?? null,
     labels: (raw.labels ?? []).map((label) => label.name),
     due,
-    daysLeft: due ? Math.round((Date.parse(due) - Date.parse(dateKey())) / 86_400_000) : null,
+    daysLeft: daysUntil(due),
     important: raw.is_important,
     subtasks: { done: raw.completed_subtasks, total: raw.total_subtasks },
     completedOn: raw.completed_on ? localDate(raw.completed_on) : null,
@@ -168,53 +171,21 @@ async function inBatches<T, R>(items: T[], run: (item: T) => Promise<R>) {
   return results;
 }
 
-async function fetchTeam(token: string, team: Named[]): Promise<MemberWork[]> {
-  const [projectList, archivedList, assignments] = await Promise.all([
-    get<RawProject[]>(token, "/projects"),
-    get<RawProject[]>(token, "/projects/archive"),
-    inBatches(team, (member) => get<RawUserTasks>(token, `/users/${member.id}/tasks`)),
-  ]);
-
-  const allProjects = [...projectList, ...archivedList];
-  const projects = new Map(allProjects.map((p) => [p.id, p.name]));
-  const lists = new Map<number, string>();
-  for (const { related } of assignments) {
-    for (const p of Object.values(related?.Project ?? {})) projects.set(p.id, p.name);
-    for (const list of Object.values(related?.TaskList ?? {})) lists.set(list.id, list.name);
-  }
-
-  // semua project diperiksa: task selesai juga ada di project yang diarsipkan atau sudah ditinggalkan anggota
-  const completed = (await inBatches(allProjects, (p) => completedTasks(token, p))).flat();
-
-  return team.map((member, index) => {
-    const { tasks, subtasks = [], related } = assignments[index];
-    const parents = new Map(Object.values(related?.Task ?? {}).map((t) => [t.id, t.name]));
-    // task yang dibuka lagi masih tertinggal di arsip
-    const openIds = new Set(tasks.map((t) => t.id));
-    return {
-      id: member.id,
-      name: member.name,
-      // tanpa tenggat di paling bawah
-      open: tasks
-        .map((t) => toTask(t, projects, lists))
-        .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999")),
-      done: completed
-        .filter((t) => t.assignee_id === member.id && !openIds.has(t.id))
-        .map((t) => toTask(t, projects, lists))
-        .sort((a, b) => (b.completedOn ?? "").localeCompare(a.completedOn ?? "")),
-      subtasks: subtasks.map((s) => ({
-        id: s.id,
-        name: s.name,
-        url: WEB + s.url_path,
-        parent: parents.get(s.task_id) ?? "",
-        due: dueDate(s.due_on),
-      })),
-    };
-  });
+async function allProjects(token: string) {
+  const lists = await Promise.all([get<RawProject[]>(token, "/projects"), get<RawProject[]>(token, "/projects/archive")]);
+  return lists.flat();
 }
 
 // Disimpan sebentar di memori supaya server kantor tidak ditanya di setiap klik.
-const cache = new Map<string, { at: number; members: MemberWork[] }>();
+const cache = new Map<string, { at: number; value: unknown }>();
+
+async function remember<T>(key: string, load: () => Promise<T>) {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit as { at: number; value: T };
+  const fresh = { at: Date.now(), value: await load() };
+  cache.set(key, fresh);
+  return fresh;
+}
 
 export function clearTeamCache() {
   cache.clear();
@@ -226,13 +197,85 @@ export function forgetCollab() {
   cache.clear();
 }
 
+export type Archive = { tasks: RawTask[]; names: Map<number, string> };
+
+/** Task selesai semua project, termasuk yang diarsipkan atau sudah ditinggalkan anggota. */
+export async function completedArchive(token: string): Promise<Archive> {
+  const { value } = await remember("archive", async () => {
+    const projects = await allProjects(token);
+    const tasks = (await inBatches(projects, (p) => completedTasks(token, p))).flat();
+    return { tasks, names: new Map(projects.map((p) => [p.id, p.name])) };
+  });
+  return value;
+}
+
+/** Arsip yang sudah tersimpan, tanpa menanya ActiveCollab: cukup untuk menghitung, nama project tidak ada. */
+export function storedArchive(): Archive {
+  const rows = withDb(SCHEMA, (db) => db.prepare("SELECT tasks FROM collab_archive").all());
+  return { tasks: rows.flatMap((row) => JSON.parse(String(row.tasks)) as RawTask[]), names: new Map() };
+}
+
+export function completedBy(member: number, { tasks, names }: Archive, open: CollabTask[]) {
+  // task yang dibuka lagi masih tertinggal di arsip
+  const openIds = new Set(open.map((t) => t.id));
+  return tasks
+    .filter((t) => t.assignee_id === member && !openIds.has(t.id))
+    .map((t) => toTask(t, names, new Map()))
+    .sort((a, b) => (b.completedOn ?? "").localeCompare(a.completedOn ?? ""));
+}
+
+function openWork({ tasks, subtasks = [], related }: RawUserTasks) {
+  const projects = new Map(Object.values(related?.Project ?? {}).map((p) => [p.id, p.name]));
+  const lists = new Map(Object.values(related?.TaskList ?? {}).map((l) => [l.id, l.name]));
+  const parents = new Map(Object.values(related?.Task ?? {}).map((t) => [t.id, t.name]));
+  return {
+    // tanpa tenggat di paling bawah
+    open: tasks
+      .map((t) => toTask(t, projects, lists))
+      .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999")),
+    subtasks: subtasks.map((s): CollabTask => {
+      const due = dueDate(s.due_on);
+      return {
+        id: s.id,
+        name: s.name,
+        url: WEB + s.url_path,
+        project: parents.get(s.task_id) ?? "",
+        list: null,
+        labels: [],
+        due,
+        daysLeft: daysUntil(due),
+        important: false,
+        subtasks: { done: 0, total: 0 },
+        completedOn: null,
+      };
+    }),
+  };
+}
+
+const userTasks = (token: string, member: number) => get<RawUserTasks>(token, `/users/${member}/tasks`);
+
+/** Task terbuka satu anggota: satu permintaan, tanpa menyentuh arsip. */
+export async function memberOpen(token: string, member: number) {
+  const { value } = await remember(`member:${member}`, async () => openWork(await userTasks(token, member)));
+  return value;
+}
+
+async function fetchTeam(token: string, team: Named[]): Promise<MemberWork[]> {
+  const [archive, assignments] = await Promise.all([
+    completedArchive(token),
+    inBatches(team, (member) => userTasks(token, member.id)),
+  ]);
+
+  return team.map((member, index) => {
+    const work = openWork(assignments[index]);
+    return { id: member.id, name: member.name, ...work, done: completedBy(member.id, archive, work.open) };
+  });
+}
+
 export async function teamWork(token: string, team: Named[]) {
-  const id = team.map((m) => m.id).join(",");
-  const hit = cache.get(id);
-  if (hit && Date.now() - hit.at < 5 * 60_000) return hit;
-  const fresh = { at: Date.now(), members: await fetchTeam(token, team) };
-  cache.set(id, fresh);
-  return fresh;
+  const ids = team.map((m) => m.id).join(",");
+  const { at, value: members } = await remember(`team:${ids}`, () => fetchTeam(token, team));
+  return { at, members };
 }
 
 export const isLate = (task: CollabTask) => task.daysLeft !== null && task.daysLeft < 0;
@@ -258,6 +301,9 @@ const NO_DUE = "tanpa";
 /** Bulan sebuah task mengikuti tenggatnya; yang selesai tanpa tenggat ikut bulan selesainya. */
 const monthOf = (task: CollabTask) => (task.due ?? task.completedOn)?.slice(0, 7) ?? NO_DUE;
 
+export const currentMonth = () => dateKey().slice(0, 7);
+export const inMonth = (month: string) => (task: CollabTask) => month === ALL_MONTHS || monthOf(task) === month;
+
 const monthLabel = (month: string) =>
   month === NO_DUE
     ? "Tanpa tenggat"
@@ -265,16 +311,16 @@ const monthLabel = (month: string) =>
 
 /** Menyaring ke bulan yang dipilih (bawaan bulan ini), beserta pilihan bulan yang ada datanya. */
 export function monthView(members: MemberWork[], wanted: string | undefined) {
-  const current = dateKey().slice(0, 7);
+  const current = currentMonth();
   const found = new Set([current, ...members.flatMap((m) => [...m.open, ...m.done].map(monthOf))]);
   // terbaru di atas, "tanpa tenggat" paling bawah
   const months = [...found].sort((a, b) => Number(a === NO_DUE) - Number(b === NO_DUE) || b.localeCompare(a));
   const month = wanted === ALL_MONTHS || (wanted && found.has(wanted)) ? wanted : current;
-  const inMonth = (task: CollabTask) => month === ALL_MONTHS || monthOf(task) === month;
+  const shown = inMonth(month);
 
   return {
     month,
     options: [...months.map((value) => ({ value, label: monthLabel(value) })), { value: ALL_MONTHS, label: "Semua bulan" }],
-    members: members.map((m) => ({ ...m, open: m.open.filter(inMonth), done: m.done.filter(inMonth) })),
+    members: members.map((m) => ({ ...m, open: m.open.filter(shown), done: m.done.filter(shown) })),
   };
 }

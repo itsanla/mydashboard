@@ -6,7 +6,7 @@ import { loadDb } from "@/lib/db";
 import { DeleteButton } from "../../_dashboard/controls";
 import { MemberPicker } from "../../_dashboard/member-picker";
 import { MonthSelect } from "../../_dashboard/month-select";
-import { MemberProgress, TeamStats, UrgentList } from "../../_dashboard/team";
+import { MemberProgress, TaskTable, TeamStats } from "../../_dashboard/team";
 import { clickable, Empty, Page, primary } from "../../_dashboard/ui";
 import { refreshTeam, removeMember } from "../actions";
 
@@ -101,7 +101,7 @@ export default async function MonitorPage({ searchParams }: { searchParams: Prom
       ) : (
         <section className="mt-10">
           <h2 className="text-xl font-bold">Jatuh tempo kurang dari 2 hari</h2>
-          <UrgentList tasks={urgent} />
+          <TaskTable tasks={urgent} />
           {urgent.length === 0 && (
             <div className="mt-3">
               <Empty>Tidak ada task yang jatuh tempo kurang dari 2 hari.</Empty>
