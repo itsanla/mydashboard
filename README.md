@@ -43,6 +43,8 @@ Membaca task anggota dari work.javan.id (hanya GET). Token API diisi di Pengatur
 
 Perintah di host untuk memantau Lotus, SonarQube, dan Sentry (`itstrack help`). `cli/itstrack.mjs` hanya meneruskan permintaan ke `/api/itstrack/*`; API itu hanya menerima permintaan dari `127.0.0.1:6540` dengan key di `data/itstrack-key`. Config diisi di Pengaturan dan disimpan di `data/dashboard.db` (token terenkripsi, kunci dari `AUTH_SECRET`). `itstrack trivy` jalan di host karena memindai folder repo, butuh `trivy` terpasang.
 
+`itstrack lotus init`, `add`, dan `link` dijalankan di dalam folder repo dan **mengubah data di Lotus** (tidak bisa dihapus lewat API, pakai `--dry-run` dulu). Yang dikirim ke server hanya path repo dari remote `origin`. Halaman Lotus menampilkan satu baris per project: skor Lotus, SonarQube, Trivy, Error Tracking, dan GitLab.
+
 ## Warna
 
 Palet ada di `app/palette.css`, dipakai sebagai kelas Tailwind (`bg-plum`, `text-mint-ink`, dan seterusnya).

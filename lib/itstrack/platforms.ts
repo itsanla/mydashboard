@@ -33,7 +33,7 @@ type SonarGate = { status: string; conditions: { status: string; metricKey: stri
 type SonarIssues = { total: number; issues: { severity: string; type: string; component: string; line?: number; rule: string; message: string }[] };
 type SentryIssue = { shortId: string; level: string; count: string; title: string; culprit: string };
 
-async function get<T>(config: Config, path: string, authorization = `Bearer ${config.token}`): Promise<T> {
+export async function get<T>(config: Config, path: string, authorization = `Bearer ${config.token}`): Promise<T> {
   const response = await fetch(config.url + path, {
     headers: {
       authorization,
