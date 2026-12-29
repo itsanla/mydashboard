@@ -24,6 +24,13 @@ Versi build: `cd ~/deploy/mydashboard && docker compose -f docker-compose.prod.y
 
 Mode dev membuka kode sumber ke publik lewat alat debug Next.js. Jangan menaruh rahasia di kode, dan kembali ke versi build kalau selesai mengembangkan.
 
+## Aplikasi Android
+
+`android/` berisi pembungkus WebView untuk dash.harpanda.com, supaya tautan domain itu terbuka di aplikasi.
+APK dibangun GitHub Actions: push tag `apk-v<versi>`, hasilnya ada di Releases. Kunci tanda tangan ada di
+`~/.config/mydashboard` (jangan hilang); sidik jarinya dipasang di `public/.well-known/assetlinks.json`.
+Isi web berubah tidak perlu APK baru.
+
 ## Data
 
 Anggota tim yang dipantau disimpan di `data/db.json`, config dan arsip task di `data/dashboard.db` (tidak ikut git).

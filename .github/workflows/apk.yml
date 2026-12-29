@@ -1,0 +1,42 @@
+# APK pembungkus dash.harpanda.com dibangun di GitHub, bukan di Bima.
+# Push tag apk-v<versi> menghasilkan GitHub Release berisi APK.
+name: APK
+
+on:
+  push:
+    tags: ['apk-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build
+        env:
+          KEYSTORE_B64: ${{ secrets.MYDASH_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MYDASH_KEYSTORE_PASSWORD }}
+        run: |
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+          printf %s "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+          export APK_VERSION="${GITHUB_REF_NAME#apk-v}"
+          gradle -p android assembleRelease --no-daemon
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#apk-v}"
+          APK="$RUNNER_TEMP/mydashboard-$VERSION.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          gh release create "$GITHUB_REF_NAME" "$APK" --title "MyDashboard $VERSION" --notes "APK Android untuk dash.harpanda.com"

@@ -14,5 +14,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static/|_next/image$|favicon\\.ico$).*)"],
+  // manifest, ikon, dan assetlinks dibaca Android tanpa login
+  matcher: ["/((?!_next/static/|_next/image$|favicon\\.ico$|manifest\\.webmanifest$|icon-(?:192|512)\\.png$|\\.well-known/assetlinks\\.json$).*)"],
 };

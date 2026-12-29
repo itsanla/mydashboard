@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.harpanda.mydashboard",
+      "sha256_cert_fingerprints": [
+        "D8:0A:06:2E:07:DA:BE:07:D5:10:42:52:C7:26:ED:36:E7:34:8F:8C:2F:A0:D9:6B:FB:BB:D5:DD:B0:73:89:8F"
+      ]
+    }
+  }
+]

@@ -1,0 +1,36 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.harpanda.mydashboard"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.harpanda.mydashboard"
+        minSdk 30
+        targetSdk 35
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
+        versionName System.getenv("APK_VERSION") ?: "dev"
+    }
+
+    signingConfigs {
+        release {
+            storeFile System.getenv("KEYSTORE_FILE") ? file(System.getenv("KEYSTORE_FILE")) : null
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias "mydashboard"
+            keyPassword System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
