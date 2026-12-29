@@ -55,7 +55,10 @@ export default async function SettingsPage() {
 
       <section className="mt-10">
         <h2 className="text-lg font-bold">itstrack</h2>
-        <p className="mt-1">Config untuk perintah itstrack di terminal. Token hanya dipakai untuk membaca.</p>
+        <p className="mt-1">
+          Config untuk perintah itstrack di terminal. Token dipakai untuk membaca, kecuali itstrack lotus init, add, dan
+          link yang juga menulis ke Lotus.
+        </p>
         {(Object.keys(PLATFORMS) as PlatformId[]).map((id) => {
           const { label, url, org, hint } = PLATFORMS[id];
           const saved = readConfig(id);
