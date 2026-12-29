@@ -2,7 +2,6 @@ import "server-only";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { connection } from "next/server";
-import { seed } from "./seed";
 import { requireUser } from "./session";
 import type { Db } from "./types";
 
@@ -17,7 +16,7 @@ export async function readDb(): Promise<Db> {
     return { team: [], ...JSON.parse(await readFile(file, "utf8")) };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return seed();
+    return { team: [] };
   }
 }
 

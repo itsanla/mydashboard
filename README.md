@@ -1,6 +1,6 @@
 # MyDashboard
 
-Dashboard pribadi berisi rangkuman dan tools pekerjaan. Rencana domain: dash.harpanda.com.
+Dashboard pribadi untuk membantu pekerjaan: https://dash.harpanda.com.
 
 ## Menjalankan
 
@@ -26,11 +26,11 @@ Mode dev membuka kode sumber ke publik lewat alat debug Next.js. Jangan menaruh 
 
 ## Data
 
-Tugas, proyek, rekan, catatan, dan tautan disimpan di `data/db.json` (tidak ikut git). Sebelum ada berkas itu, yang tampil adalah data contoh dari `lib/seed.ts`; data contoh bisa dikosongkan dari halaman Pengaturan.
+Anggota tim yang dipantau disimpan di `data/db.json`, config dan arsip task di `data/dashboard.db` (tidak ikut git).
 
 ## Monitor Team
 
-Membaca task anggota dari work.javan.id (hanya GET). Token API diisi di Pengaturan dan disimpan terenkripsi (kunci dari `AUTH_SECRET`) di `data/collab-token`; kalau kosong dipakai `COLLAB_PERSONAL_TOKEN` dari environment. "Selesai" dihitung 14 hari terakhir dari project aktif, "segera" berarti tenggat dalam 7 hari. Hasil disimpan 5 menit, tombol Muat ulang mengambil yang baru.
+Membaca task anggota dari work.javan.id (hanya GET). Token API diisi di Pengaturan dan disimpan terenkripsi (kunci dari `AUTH_SECRET`) di `data/collab-token`; kalau kosong dipakai `COLLAB_PERSONAL_TOKEN` dari environment. "Segera" berarti tenggat dalam 7 hari. Hasil disimpan 5 menit, tombol Muat ulang mengambil yang baru.
 
 ## itstrack
 

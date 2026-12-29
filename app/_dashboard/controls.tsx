@@ -1,37 +1,6 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { STATUS_LABEL, type Status } from "@/lib/types";
-import { field } from "./ui";
-
-export function StatusSelect({
-  action,
-  value,
-  label,
-}: {
-  action: (form: FormData) => Promise<void>;
-  value: Status;
-  label: string;
-}) {
-  return (
-    // key: form dipasang ulang saat status berubah, supaya pilihan tidak kembali ke nilai lama
-    <form key={value} action={action}>
-      <select
-        name="status"
-        defaultValue={value}
-        aria-label={label}
-        onChange={(event) => event.currentTarget.form?.requestSubmit()}
-        className={`${field} cursor-pointer text-sm font-semibold`}
-      >
-        {Object.entries(STATUS_LABEL).map(([key, text]) => (
-          <option key={key} value={key}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </form>
-  );
-}
 
 export function DeleteButton({
   action,

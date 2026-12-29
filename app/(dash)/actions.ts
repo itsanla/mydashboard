@@ -1,6 +1,5 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { clearTeamCache, collabToken, forgetCollab, collabUsers, whoAmI } from "@/lib/collab";
 import { updateDb } from "@/lib/db";
@@ -9,7 +8,7 @@ import { check, isPlatform, PLATFORMS, type PlatformId } from "@/lib/itstrack/pl
 import { removeCollabToken, saveCollabToken } from "@/lib/secret";
 import { requireUser } from "@/lib/session";
 import { findChatId, removeTelegram, saveTelegram, sendMessage } from "@/lib/telegram";
-import { dateKey, isStatus, type Db } from "@/lib/types";
+import type { Db } from "@/lib/types";
 
 // Server action bisa dipanggil langsung, jadi sesi diperiksa di sini.
 async function mutate(change: (db: Db) => void) {
@@ -20,103 +19,6 @@ async function mutate(change: (db: Db) => void) {
 
 const text = (form: FormData, name: string, max = 200) =>
   String(form.get(name) ?? "").trim().slice(0, max);
-
-const without = <T extends { id: string }>(list: T[], id: string) =>
-  list.filter((item) => item.id !== id);
-
-export async function addTask(form: FormData) {
-  const title = text(form, "title");
-  const projectId = text(form, "projectId");
-  const due = text(form, "due");
-  if (!title) return;
-  await mutate((db) => {
-    db.tasks.unshift({
-      id: randomUUID(),
-      title,
-      status: "dikerjakan",
-      projectId: db.projects.some((p) => p.id === projectId) ? projectId : undefined,
-      due: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : undefined,
-    });
-  });
-}
-
-export async function setTaskStatus(id: string, form: FormData) {
-  const status = text(form, "status");
-  if (!isStatus(status)) return;
-  await mutate((db) => {
-    const task = db.tasks.find((t) => t.id === id);
-    if (!task) return;
-    task.status = status;
-    task.doneAt = status === "selesai" ? dateKey() : undefined;
-  });
-}
-
-export async function deleteTask(id: string) {
-  await mutate((db) => {
-    db.tasks = without(db.tasks, id);
-  });
-}
-
-export async function addProject(form: FormData) {
-  const name = text(form, "name", 60);
-  if (!name) return;
-  await mutate((db) => {
-    db.projects.unshift({ id: randomUUID(), name });
-  });
-}
-
-export async function deleteProject(id: string) {
-  await mutate((db) => {
-    db.projects = without(db.projects, id);
-    for (const task of db.tasks) if (task.projectId === id) task.projectId = undefined;
-  });
-}
-
-export async function addColleague(form: FormData) {
-  const name = text(form, "name", 40);
-  if (!name) return;
-  const colors = ["#6b6fb5", "#54485e", "#3f7f77", "#a8506a"];
-  await mutate((db) => {
-    db.colleagues.push({ id: randomUUID(), name, color: colors[db.colleagues.length % colors.length] });
-  });
-}
-
-export async function deleteColleague(id: string) {
-  await mutate((db) => {
-    db.colleagues = without(db.colleagues, id);
-  });
-}
-
-export async function addNote(form: FormData) {
-  const note = text(form, "text", 2000);
-  if (!note) return;
-  await mutate((db) => {
-    db.notes.unshift({ id: randomUUID(), text: note });
-  });
-}
-
-export async function deleteNote(id: string) {
-  await mutate((db) => {
-    db.notes = without(db.notes, id);
-  });
-}
-
-export async function addLink(form: FormData) {
-  const input = text(form, "url", 2000);
-  if (!input) return;
-  // hanya http dan https, supaya tautan javascript: tidak pernah tersimpan
-  const url = URL.parse(/^https?:\/\//i.test(input) ? input : `https://${input}`);
-  if (!url) return;
-  await mutate((db) => {
-    db.links.unshift({ id: randomUUID(), title: text(form, "title", 80) || url.hostname, url: url.href });
-  });
-}
-
-export async function deleteLink(id: string) {
-  await mutate((db) => {
-    db.links = without(db.links, id);
-  });
-}
 
 export type FormState = { error?: string; ok?: string };
 

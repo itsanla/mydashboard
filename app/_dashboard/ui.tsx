@@ -5,7 +5,7 @@ export const primary =
   "h-11 cursor-pointer rounded-xl bg-plum px-5 font-semibold text-white hover:bg-ink";
 export const clickable = "transition hover:-translate-y-0.5 hover:shadow-lg";
 
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <main className="min-w-0 flex-1 px-5 py-7 lg:px-12 lg:py-12">
       <div className="mx-auto max-w-4xl">

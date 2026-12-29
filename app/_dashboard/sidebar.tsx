@@ -3,16 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Archive, ChartPie, FolderKanban, LogOut, Settings, UsersRound, Wrench } from "lucide-react";
+import { Flower2, ListChecks, LogOut, Settings, UsersRound } from "lucide-react";
 import { logout } from "@/app/actions";
 import avatar from "./avatar.webp";
 
 const menu = [
-  { href: "/", label: "Dashboard", icon: ChartPie },
-  { href: "/tugas", label: "Tugas", icon: Archive },
-  { href: "/proyek", label: "Proyek", icon: FolderKanban },
   { href: "/monitor", label: "Monitor Team", short: "Tim", icon: UsersRound },
-  { href: "/tools", label: "Tools", icon: Wrench },
+  { href: "/collab", label: "Collab", icon: ListChecks },
+  { href: "/lotus", label: "Lotus", icon: Flower2 },
   { href: "/pengaturan", label: "Pengaturan", icon: Settings },
 ];
 
